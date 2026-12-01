@@ -20,3 +20,5 @@ Separate non-latest prerelease v0.1.0-alpha.2-phone-test, generated from verifie
 Phone-only diagnostic publication verified: https://github.com/the-real-masked-developer/axiom/releases/tag/v0.1.0-alpha.2-phone-test .
 
 Watch-layout diagnostic candidate: v0.1.0-alpha.2-watch-layout-test. Same unsigned payload bytes, relocated companion, no signed installation claim. Pending CI; see WATCH_LAYOUT_DIAGNOSTIC.md.
+
+Watch-layout diagnostic publication verified: https://github.com/the-real-masked-developer/axiom/releases/tag/v0.1.0-alpha.2-watch-layout-test ; CI 46649403937 success, unsigned IPA 866543 bytes, digest bf16ededf6bd0538c7843612688ba553fbfbdfd31dad2f8c0b6756a084dff33b. No device/signature validation.
