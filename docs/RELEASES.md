@@ -16,3 +16,7 @@ Alpha.2 publication verified 2026-12-01: https://github.com/the-real-masked-deve
 
 ## Alpha.2 phone-only diagnostic (candidate)
 Separate non-latest prerelease v0.1.0-alpha.2-phone-test, generated from verified alpha.2 unsigned archive by removing only companion. Original build unchanged, no Watch capability in diagnostic. Publication pending CI. See PHONE_DIAGNOSTIC.md.
+
+Phone-only diagnostic publication verified: https://github.com/the-real-masked-developer/axiom/releases/tag/v0.1.0-alpha.2-phone-test .
+
+Watch-layout diagnostic candidate: v0.1.0-alpha.2-watch-layout-test. Same unsigned payload bytes, relocated companion, no signed installation claim. Pending CI; see WATCH_LAYOUT_DIAGNOSTIC.md.

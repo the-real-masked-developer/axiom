@@ -1,0 +1,47 @@
+name: Alpha.2 Watch layout diagnostic IPA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/watch-layout-diagnostic.yml'
+      - 'scripts/watch_layout_diagnostic.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: axiom-alpha2-watch-layout
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact original, derive diagnostic
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p original dist
+          gh release download v0.1.0-alpha.2 --repo "$GITHUB_REPOSITORY" --pattern 'AXIOM-0.1.0-alpha.2-unsigned.ipa' --dir original
+          python3 scripts/watch_layout_diagnostic.py original/AXIOM-0.1.0-alpha.2-unsigned.ipa dist/AXIOM-0.1.0-alpha.2-Watch-layout-unsigned.ipa
+          (cd dist && sha256sum AXIOM-0.1.0-alpha.2-Watch-layout-unsigned.ipa > SHA256SUMS.txt)
+      - name: Publish separate diagnostic
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag="v0.1.0-alpha.2-watch-layout-test"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Diagnostic already exists; refusing overwrite."
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" \
+            --title "AXIOM alpha.2 — Watch layout compatibility diagnostic" \
+            --prerelease --latest=false --notes-file docs/WATCH_LAYOUT_DIAGNOSTIC.md \
+            dist/AXIOM-0.1.0-alpha.2-Watch-layout-unsigned.ipa dist/SHA256SUMS.txt

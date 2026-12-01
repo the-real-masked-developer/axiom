@@ -11,3 +11,5 @@
 BUG-002 follow-up: SideStore installation stage confirmed; exact failing bundle and code still unknown. Diagnostic iPhone-only IPA derived from original release without recompiling or changing phone identifier/build. If it succeeds, isolate companion integration/provisioning; if it fails, investigate host signature/SideStore account. Not a fix or replacement for Watch delivery.
 
 - BUG-003: phone diagnostic CI 46642432457 failed due to mutable ZipInfo passed to writestr, corrupting the source reader metadata in memory, not the source IPA on disk. Fixed by shallow-copying entry metadata before output, keeping exact payload validation; re-run pending.
+
+BUG-002: additional signer compatibility hypothesis grounded in iloader bundle.rs at 2d13485: Watch apps detected under Watch/; alpha.2 embeds under PlugIns/. Separate legacy-layout diagnostic prepared, no claim of fix. Phone-only release available; user test result still unknown.
