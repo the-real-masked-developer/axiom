@@ -5,6 +5,7 @@ on:
     paths:
       - 'Package.swift'
       - 'packages/AxiomCore/**'
+      - 'packages/AxiomReader/**'
       - '.github/workflows/core-tests.yml'
   workflow_dispatch:
 permissions:
@@ -12,7 +13,7 @@ permissions:
 jobs:
   test:
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
@@ -21,8 +22,8 @@ jobs:
           persist-credentials: false
       - run: xcrun swift --version
       - run: xcrun swift test
-      - name: Compile core for iOS and watchOS
+      - name: Compile core and native reader for iOS and watchOS
         run: |
           set -euo pipefail
-          xcodebuild -scheme AxiomCore -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/axiom-ios" CODE_SIGNING_ALLOWED=NO build
-          xcodebuild -scheme AxiomCore -destination 'generic/platform=watchOS' -derivedDataPath "$RUNNER_TEMP/axiom-watch" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -scheme AxiomReader -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/axiom-ios" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -scheme AxiomReader -destination 'generic/platform=watchOS' -derivedDataPath "$RUNNER_TEMP/axiom-watch" CODE_SIGNING_ALLOWED=NO build
