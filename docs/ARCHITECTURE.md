@@ -9,3 +9,5 @@ Use official Gemini API for development first, later OpenAI Responses API by exp
 Ordered documents: native camera persists page/session/sequence context; catalog merges drafts in capture order, preserving question IDs and old archives. Semantic cross-page joining remains outstanding. Budget: provider-neutral GuardedDispatcher reserves before the trusted adapter executes once, with disabled default and bounded requests; only synthetic adapters exist. No live dispatch or HTTP endpoint.
 
 Provider-neutral contract retained. Added offline server-owned provider selection and Gemini Interactions request/structured-text codec; no network adapter or provider-specific billing reconciliation yet.
+
+Universal engine: immutable route registry and provider-independent request/result contract; Gemini/OpenAI request codecs and offline replay. External route requires explicit enable and GuardedDispatcher; no network adapter or provider response envelope extraction yet. No runtime fallback. See AI_ENGINE.md.
