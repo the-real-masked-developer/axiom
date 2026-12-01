@@ -196,16 +196,8 @@ private final class PhoneModel: ObservableObject {
                 self.saved = self.processed.values.filter { $0.photos == .completed }.count
                 self.pending = self.processed.values.filter { $0.photos != .completed }.count
                 guard page.ocr == .completed else { return }
-                // A raw page is deliberately not treated as a verified question.
-                // Keep it in its own provisional session until document assembly exists.
-                let text = page.recognizedLines.map(\.text).joined(separator: "\n")
-                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-                let question = Question(id: page.id, sessionID: page.id, position: 0,
-                                        pageIDs: [page.id], originalText: text,
-                                        kind: .unknown, isComplete: false)
-                let archive = CorrectionArchive(sessionID: page.id, entries: [
-                    .init(question: question, correction: nil)
-                ])
+                let archive = QuestionDraftParser.archive(for: page)
+                guard !archive.entries.isEmpty else { return }
                 let current = try await self.store.load()
                 let snapshot: SessionSnapshot
                 if let existing = current.snapshot(for: page.id) {
