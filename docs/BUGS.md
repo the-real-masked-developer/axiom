@@ -9,3 +9,5 @@
 - BUG-002 (2026-12-01, reported, diagnosis pending): alpha.2 install reports `a provisioning profile for the app could not be found`. Native and packaging CI green. Need installer name, error domain/code and failing stage/bundle path; no assumption that phone or watch is the failing component. Investigate separate device-specific profiles and companion-ID rewrite. See STATE.md.
 
 BUG-002 follow-up: SideStore installation stage confirmed; exact failing bundle and code still unknown. Diagnostic iPhone-only IPA derived from original release without recompiling or changing phone identifier/build. If it succeeds, isolate companion integration/provisioning; if it fails, investigate host signature/SideStore account. Not a fix or replacement for Watch delivery.
+
+- BUG-003: phone diagnostic CI 46642432457 failed due to mutable ZipInfo passed to writestr, corrupting the source reader metadata in memory, not the source IPA on disk. Fixed by shallow-copying entry metadata before output, keeping exact payload validation; re-run pending.

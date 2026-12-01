@@ -3,6 +3,7 @@
 Never remove content from a signed input. Preserve the phone binary and
 all other archive entries exactly (uncompressed bytes). No signing occurs.
 """
+import copy
 import hashlib
 from pathlib import Path
 import plistlib
@@ -49,7 +50,7 @@ def derive(source: Path, output: Path):
                 "Unexpected remaining embedded apps")
         with zipfile.ZipFile(output, "x") as dst:
             for entry in keep:
-                dst.writestr(entry, src.read(entry.filename))
+                dst.writestr(copy.copy(entry), src.read(entry.filename))
         with zipfile.ZipFile(output) as dst:
             require(dst.testzip() is None, "Invalid output ZIP")
             require(dst.namelist() == [entry.filename for entry in keep], "Unexpected output contents")

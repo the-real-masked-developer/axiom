@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/phone-only-diagnostic.yml'
+      - 'scripts/phone_only_diagnostic.py'
   workflow_dispatch:
 permissions:
   contents: read
