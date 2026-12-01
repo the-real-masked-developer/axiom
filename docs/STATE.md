@@ -18,3 +18,6 @@ CI inspection: multipage workflows 46630168670 and 46630168534 completed with wo
 
 ## Universal engine — 2026-12-01
 Base cae6a90ddb9f2ada0355bf41f269110eb9683b99. User confirms universal interchangeable AI engine. Implemented offline canonical contract, Gemini/OpenAI codecs, route registry, replay and guarded external dispatch boundary, eight additional tests (25 total passed in CI 46635040722). No actual network adapter, deployment, key or live calls. OpenAI fixture model is not a real model selection. No UI changes. Multipage CI cancellations remain unresolved. Next: contract-test real provider envelopes and cost/quota policies, authenticated deployment and native binding, physical installation. See AI_ENGINE.md.
+
+## Source delivery — 2026-12-01
+User requested delivery. Prepare 0.1.0-alpha.1 source-only pre-release, no IPA, no paid API. Base 2a85d6e70e61f0399bace81d5324f143880c5705. New changelog, release policy and one-version publishing workflow; requires offline server tests before creating a non-latest prerelease on exact workflow SHA. Latest native CI cancelled; signed installation blocked. Publication must be independently confirmed. See RELEASES.md.
