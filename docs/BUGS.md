@@ -7,3 +7,5 @@
 - CI-002: parser workflow 46622697648 reported failure, only job cancelled, no step results; cause not established, do not classify as a code assertion failure. Replacement CI requested by ordered-document change.
 
 - BUG-002 (2026-12-01, reported, diagnosis pending): alpha.2 install reports `a provisioning profile for the app could not be found`. Native and packaging CI green. Need installer name, error domain/code and failing stage/bundle path; no assumption that phone or watch is the failing component. Investigate separate device-specific profiles and companion-ID rewrite. See STATE.md.
+
+BUG-002 follow-up: SideStore installation stage confirmed; exact failing bundle and code still unknown. Diagnostic iPhone-only IPA derived from original release without recompiling or changing phone identifier/build. If it succeeds, isolate companion integration/provisioning; if it fails, investigate host signature/SideStore account. Not a fix or replacement for Watch delivery.
