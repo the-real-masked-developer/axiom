@@ -47,4 +47,9 @@ public actor CorrectionSession {
 public struct SessionEntry: Codable, Equatable, Sendable {
     public let question: Question
     public let correction: Correction?
+
+    public init(question: Question, correction: Correction?) {
+        self.question = question
+        self.correction = correction
+    }
 }

@@ -1,0 +1,44 @@
+name: Native app bundle preflight
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'project.yml'
+      - 'Package.swift'
+      - 'packages/**'
+      - '.github/workflows/native-apps.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unsigned-bundles:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify pinned XcodeGen
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 2 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip
+          echo "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          generator="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -print -quit)"
+          test -n "$generator"
+          chmod +x "$generator"
+          "$generator" --version
+          "$generator" generate --spec project.yml
+      - name: Build unsigned iOS application
+        run: |
+          set -euo pipefail
+          xcodebuild -project AXIOM.xcodeproj -scheme AXIOM -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/axiom-phone" CODE_SIGNING_ALLOWED=NO build
+          test -d "$RUNNER_TEMP/axiom-phone/Build/Products/Debug-iphoneos/AXIOM.app"
+      - name: Build unsigned single-target watchOS application
+        run: |
+          set -euo pipefail
+          xcodebuild -project AXIOM.xcodeproj -scheme AXIOMWatch -configuration Debug -destination 'generic/platform=watchOS' -derivedDataPath "$RUNNER_TEMP/axiom-watch" CODE_SIGNING_ALLOWED=NO build
+          test -d "$RUNNER_TEMP/axiom-watch/Build/Products/Debug-watchos/AXIOMWatch.app"

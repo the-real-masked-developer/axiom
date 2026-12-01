@@ -1,0 +1,56 @@
+name: AXIOM
+options:
+  minimumXcodeGenVersion: 2.49.0
+  deploymentTarget:
+    iOS: "26.0"
+    watchOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+packages:
+  AxiomModules:
+    path: .
+targets:
+  AXIOM:
+    type: application
+    platform: iOS
+    sources: [apps/iOS]
+    dependencies:
+      - package: AxiomModules
+        products: [AxiomCore, AxiomReader]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.therealmaskeddeveloper.axiom
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: AXIOM
+        INFOPLIST_KEY_NSCameraUsageDescription: "Photographier les sujets pendant les séances de correction autorisées."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Enregistrer chaque cliché dans votre galerie Photos."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  AXIOMWatch:
+    type: application
+    platform: watchOS
+    sources: [apps/watchOS]
+    dependencies:
+      - package: AxiomModules
+        products: [AxiomCore, AxiomReader]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.therealmaskeddeveloper.axiom.watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: AXIOM
+        INFOPLIST_KEY_WKApplication: YES
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.therealmaskeddeveloper.axiom
+schemes:
+  AXIOM:
+    build:
+      targets:
+        AXIOM: all
+  AXIOMWatch:
+    build:
+      targets:
+        AXIOMWatch: all
