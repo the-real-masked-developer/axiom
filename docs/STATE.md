@@ -13,3 +13,5 @@ Guarded dispatch intervention: added provider-neutral dispatch boundary with dis
 
 ## Provider decision — 2026-12-01
 User explicitly chose Gemini during development, OpenAI after validation. Added server provider selection default mock and offline Gemini 3.8 Flash request/answer codec, four new unit tests intended (17 Python total). No network transport, key, API access, actual response verification, provider billing verification or deployment. Gemini free development testing only after eligibility and terms check; EEA distributed clients require Paid Services under Google terms. No provider paid activation authorized; preserve Budget Guard. Next: verify current CI, integrate authenticated provider transport only after cost/quota and data handling verification, then compare engines with independent authorized fixtures before explicit migration.
+
+CI inspection: multipage workflows 46630168670 and 46630168534 completed with workflow failure but both jobs cancelled without step results; neither build nor tests verified, reason unknown. Gemini codec CI 46633666629 status completed, conclusion success at inspection. No live calls.
