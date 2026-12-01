@@ -1,0 +1,33 @@
+name: Apple SDK preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apple-sdk-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  sdk-preflight:
+    runs-on: macos-26
+    timeout-minutes: 10
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Record toolchain and SDKs
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun swiftc --version
+          xcodebuild -showsdks
+      - name: Compile minimal unsigned SDK probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          printf '%s\n' 'import Foundation' 'import AVFoundation' 'import Vision' 'import Photos' 'import WatchConnectivity' > "$work/ios.swift"
+          printf '%s\n' 'import Foundation' 'import WatchConnectivity' > "$work/watch.swift"
+          xcrun --sdk iphoneos swiftc -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios26.0 -emit-object "$work/ios.swift" -o "$work/ios.o"
+          xcrun --sdk watchos swiftc -sdk "$(xcrun --sdk watchos --show-sdk-path)" -target arm64_32-apple-watchos26.0 -emit-object "$work/watch.swift" -o "$work/watch.o"
+          file "$work/ios.o" "$work/watch.o"
