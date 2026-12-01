@@ -19,9 +19,12 @@ struct SessionCatalogTests {
         let old = SessionSnapshot(revision: 1, archive: archive(id: id, questionID: question, answered: false))
         let new = SessionSnapshot(revision: 2, archive: archive(id: id, questionID: question, answered: true))
         var catalog = SessionCatalog()
-        #expect(try catalog.merge(new) == .applied)
-        #expect(try catalog.merge(old) == .stale)
-        #expect(try catalog.merge(new) == .duplicate)
+        let mutationResult16 = try catalog.merge(new)
+        #expect(mutationResult16 == .applied)
+        let mutationResult17 = try catalog.merge(old)
+        #expect(mutationResult17 == .stale)
+        let mutationResult18 = try catalog.merge(new)
+        #expect(mutationResult18 == .duplicate)
         #expect(catalog.snapshot(for: id) == new)
     }
 

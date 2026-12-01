@@ -10,18 +10,25 @@ struct CaptureFoundationTests {
 
     @Test func blurResetsStabilityAndSinglePagePauses() throws {
         var gate = CaptureGate(mode: .singlePage)
-        #expect(gate.observe(sample("p1")) == .waitingForStability)
-        #expect(gate.observe(sample("p1", readable: false)) == .waitingForQuality)
-        #expect(gate.observe(sample("p1")) == .waitingForStability)
+        let mutationResult1 = gate.observe(sample("p1"))
+        #expect(mutationResult1 == .waitingForStability)
+        let mutationResult2 = gate.observe(sample("p1", readable: false))
+        #expect(mutationResult2 == .waitingForQuality)
+        let mutationResult3 = gate.observe(sample("p1"))
+        #expect(mutationResult3 == .waitingForStability)
         guard case let .capture(ticket) = gate.observe(sample("p1")) else {
             Issue.record("Expected capture")
             return
         }
-        #expect(gate.observe(sample("p2")) == .busy)
-        #expect(gate.finish(ticket, capturedStill: true))
-        #expect(gate.observe(sample("p2")) == .paused)
+        let mutationResult4 = gate.observe(sample("p2"))
+        #expect(mutationResult4 == .busy)
+        let mutationResult5 = gate.finish(ticket, capturedStill: true)
+        #expect(mutationResult5)
+        let mutationResult6 = gate.observe(sample("p2"))
+        #expect(mutationResult6 == .paused)
         gate.resume()
-        #expect(gate.observe(sample("p1")) == .duplicate)
+        let mutationResult7 = gate.observe(sample("p1"))
+        #expect(mutationResult7 == .duplicate)
     }
 
     @Test func multipageDeduplicatesAndRejectsStaleCompletion() {
@@ -30,15 +37,19 @@ struct CaptureFoundationTests {
             Issue.record("Expected first capture")
             return
         }
-        #expect(gate.finish(first, capturedStill: true))
-        #expect(gate.observe(sample("p1")) == .duplicate)
+        let mutationResult8 = gate.finish(first, capturedStill: true)
+        #expect(mutationResult8)
+        let mutationResult9 = gate.observe(sample("p1"))
+        #expect(mutationResult9 == .duplicate)
         guard case let .capture(second) = gate.observe(sample("p2")) else {
             Issue.record("Expected second capture")
             return
         }
-        #expect(!gate.finish(first, capturedStill: true))
+        let mutationResult10 = gate.finish(first, capturedStill: true)
+        #expect(!mutationResult10)
         #expect(gate.activeTicket == second)
-        #expect(gate.finish(second, capturedStill: true))
+        let mutationResult11 = gate.finish(second, capturedStill: true)
+        #expect(mutationResult11)
         #expect(gate.isArmed)
     }
 
@@ -48,8 +59,10 @@ struct CaptureFoundationTests {
             Issue.record("Expected capture")
             return
         }
-        #expect(gate.finish(ticket, capturedStill: false))
-        #expect(gate.observe(sample("slide")) == .paused)
+        let mutationResult12 = gate.finish(ticket, capturedStill: false)
+        #expect(mutationResult12)
+        let mutationResult13 = gate.observe(sample("slide"))
+        #expect(mutationResult13 == .paused)
         gate.resume()
         guard case .capture = gate.observe(sample("slide")) else {
             Issue.record("Failed photo must be retryable after explicit resume")
@@ -60,8 +73,10 @@ struct CaptureFoundationTests {
     @Test func modeZoomPreferencesRoundTripAndFallback() throws {
         var preferences = CapturePreferences()
         #expect(preferences.preferredZoom(for: .liveSession) == 2)
-        #expect(preferences.setZoom(3, for: .liveSession))
-        #expect(!preferences.setZoom(.nan, for: .liveSession))
+        let mutationResult14 = preferences.setZoom(3, for: .liveSession)
+        #expect(mutationResult14)
+        let mutationResult15 = preferences.setZoom(.nan, for: .liveSession)
+        #expect(!mutationResult15)
         let decoded = try JSONDecoder().decode(CapturePreferences.self,
                                                from: JSONEncoder().encode(preferences))
         #expect(decoded == preferences)

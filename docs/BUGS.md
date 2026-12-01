@@ -1,0 +1,2 @@
+# Bugs and verification
+- BUG-001 (2026-12-01): CI 46615057124 failed during swift test compilation. Swift Testing #expect expansion cannot directly use mutating members in certain calls. CaptureFoundationTests and SessionCatalogTests now evaluate mutable operations before asserting their returned results; no expected outcome removed. Fix committed, verification pending on replacement CI. iOS/watchOS cross-compilation was skipped by failed test step.
