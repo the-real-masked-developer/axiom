@@ -1,7 +1,6 @@
 # State — 2026-12-01
-Initial public repository, main; initial README commit d328b102ea052f2829decc06e6799d5f9c188b46. Owner has Windows, no Mac. Standard hosted macOS CI is the proposed build path.
-No native production app, live API, signing or device installation verified. UI prototypes v0.1–v0.4 presented in workspace; approval not established. Do not implement UI yet. Keep only fictional data in public repo. Next: verify SDK availability via CI; validate a minimal signing/install path for iOS AND watchOS; confirm prototype; implement and test in stages.
-See REQUIREMENTS.md, ARCHITECTURE.md, DECISIONS.md, TESTING.md. No API costs authorized.
-
-## CI checkpoint
-Governance and requirements commit db6dbf96655dcf157842862130fdd3dbf72daa55; SDK preflight workflow commit 96cd178dfb23395738d191342ab9e7982399e14f. Workflow uses standard macos-26 runner, explicitly selects Xcode 26.6, compiles unsigned iOS/watchOS object probes; no secrets, external API or app signing. GitHub Actions run list returned zero at inspection; execution not yet confirmed. Can be launched manually via Actions > Apple SDK preflight. Physical-device installation remains unverified. Project-specific AGENTS.md is a concise adaptation; original universal protocol remains in workspace.
+Public repository main, owner has Windows and no Mac. Base at this intervention: 1488d6654c06c7c61ffa8d12960e91e8e7f54765.
+Verified SDK preflight run 46607226311: Xcode 26.6 (17F113), Swift 6.3.3, iOS/watchOS SDK 26.5, unsigned object probes for targets 26.0 successful. No native app bundle or signed build yet.
+Added dependency-free AxiomCore Swift package (tools 6.2 minimum, Apple CI 6.3.3), question/correction contracts, validation, fixture-only engine, in-memory ordered session and seven unit tests, with dedicated macOS CI. Tests not yet verified when recording this checkpoint. The session does not yet support replacing a partial question with a completed one, persistence, real OCR, sync or live API.
+No live API, signing or device installation verified. UI prototypes v0.1–v0.4 presented in workspace; the latest go authorizes continued project work but does not unambiguously identify prototype approval. No production UI implemented. Explicit v0.4 approval required before UI implementation. 
+Next: inspect core test run, implement/test capture and persistence foundations, obtain explicit prototype approval, validate physical signing path on all platforms. See DISTRIBUTION.md, REQUIREMENTS.md, ARCHITECTURE.md, DECISIONS.md, TESTING.md. No paid calls authorized.
