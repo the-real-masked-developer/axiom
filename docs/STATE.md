@@ -21,3 +21,5 @@ Base cae6a90ddb9f2ada0355bf41f269110eb9683b99. User confirms universal interchan
 
 ## Source delivery — 2026-12-01
 User requested delivery. Prepare 0.1.0-alpha.1 source-only pre-release, no IPA, no paid API. Base 2a85d6e70e61f0399bace81d5324f143880c5705. New changelog, release policy and one-version publishing workflow; requires offline server tests before creating a non-latest prerelease on exact workflow SHA. Latest native CI cancelled; signed installation blocked. Publication must be independently confirmed. See RELEASES.md.
+
+Publication verified: v0.1.0-alpha.1 is published, non-draft prerelease, tag points to e93f65394b503a9e180774455fbcc021c52f9aa1. CI 46635473930 verify and publish jobs both succeeded. Source archives only; no binary assets. Native failed jobs rerun accepted (46630168670 and 46630168534); final results not yet verified.
