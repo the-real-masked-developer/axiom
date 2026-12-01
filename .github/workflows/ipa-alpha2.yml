@@ -1,0 +1,56 @@
+name: AXIOM alpha.2 unsigned IPA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ipa-alpha2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: axiom-alpha2-ipa
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify offline server and Swift core
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s server/tests -v
+          xcrun swift test
+      - name: Generate project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/fetch-xcodegen.sh
+      - name: Build device bundles
+        run: |
+          set -euo pipefail
+          xcodebuild -project AXIOM.xcodeproj -scheme AXIOM -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/axiom-phone" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project AXIOM.xcodeproj -scheme AXIOMWatch -configuration Release -destination 'generic/platform=watchOS' -derivedDataPath "$RUNNER_TEMP/axiom-watch" CODE_SIGNING_ALLOWED=NO build
+      - name: Assemble and verify unsigned IPA
+        run: |
+          bash scripts/package-ipa.sh "$RUNNER_TEMP/axiom-phone/Build/Products/Release-iphoneos/AXIOM.app" "$RUNNER_TEMP/axiom-watch/Build/Products/Release-watchos/AXIOMWatch.app" dist
+      - name: Publish new experimental pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag="v0.1.0-alpha.2"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Version exists; refusing overwrite."
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" \
+            --title "AXIOM 0.1.0-alpha.2 — Unsigned IPA experiment" \
+            --prerelease --latest=false --notes-file docs/IPA_ALPHA2.md \
+            dist/AXIOM-0.1.0-alpha.2-unsigned.ipa dist/SHA256SUMS.txt
