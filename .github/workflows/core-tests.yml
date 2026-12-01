@@ -21,3 +21,8 @@ jobs:
           persist-credentials: false
       - run: xcrun swift --version
       - run: xcrun swift test
+      - name: Compile core for iOS and watchOS
+        run: |
+          set -euo pipefail
+          xcodebuild -scheme AxiomCore -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/axiom-ios" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -scheme AxiomCore -destination 'generic/platform=watchOS' -derivedDataPath "$RUNNER_TEMP/axiom-watch" CODE_SIGNING_ALLOWED=NO build
