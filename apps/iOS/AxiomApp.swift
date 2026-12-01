@@ -198,12 +198,17 @@ private final class PhoneModel: ObservableObject {
                 guard page.ocr == .completed else { return }
                 let archive = QuestionDraftParser.archive(for: page)
                 guard !archive.entries.isEmpty else { return }
-                let current = try await self.store.load()
                 let snapshot: SessionSnapshot
-                if let existing = current.snapshot(for: page.id) {
-                    snapshot = existing
+                if let context = try CapturePageContext.load(beside: file) {
+                    snapshot = try await self.store.appendDraftPage(archive, context: context)
                 } else {
-                    snapshot = try await self.store.publish(archive)
+                    // Older originals without capture metadata remain separate.
+                    let current = try await self.store.load()
+                    if let existing = current.snapshot(for: page.id) {
+                        snapshot = existing
+                    } else {
+                        snapshot = try await self.store.publish(archive)
+                    }
                 }
                 self.catalog = try await self.store.load()
                 do { try await self.transport.enqueue(snapshot) }

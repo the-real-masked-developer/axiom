@@ -28,10 +28,13 @@ public enum MergeOutcome: Equatable, Sendable {
 public struct SessionCatalog: Codable, Equatable, Sendable {
     public let schemaVersion: Int
     public private(set) var sessions: [SessionSnapshot]
+    // Optional for compatibility with existing local catalogs and watch replicas.
+    private var draftPageOrder: [UUID: [UUID: Int]]?
 
     public init() {
         schemaVersion = 1
         sessions = []
+        draftPageOrder = nil
     }
 
     public func validate() throws {
@@ -41,6 +44,15 @@ public struct SessionCatalog: Codable, Equatable, Sendable {
         }
         for snapshot in sessions {
             try snapshot.validate()
+        }
+        for (sessionID, order) in draftPageOrder ?? [:] {
+            guard let snapshot = snapshot(for: sessionID),
+                  order.values.allSatisfy({ $0 >= 0 }),
+                  Set(order.values).count == order.count,
+                  snapshot.archive.entries.allSatisfy({ entry in
+                      entry.question.pageIDs.count == 1 &&
+                      entry.question.pageIDs.allSatisfy { order[$0] != nil }
+                  }) else { throw DraftAssemblyError.invalidPageOrder }
         }
     }
 
@@ -63,6 +75,60 @@ public struct SessionCatalog: Codable, Equatable, Sendable {
             sessions.append(incoming)
         }
         return .applied
+    }
+
+    /// Atomically append a page draft, ordered by capture sequence rather than
+    /// OCR completion time. Never replace a previously published page or answer.
+    public mutating func appendDraftPage(_ page: CorrectionArchive,
+                                         context: CapturePageContext) throws -> SessionSnapshot {
+        try context.validate()
+        try page.validate()
+        guard page.sessionID == context.pageID, !page.entries.isEmpty,
+              page.entries.allSatisfy({
+                  $0.question.pageIDs == [context.pageID] &&
+                  !$0.question.isComplete && $0.correction == nil
+              }) else { throw DraftAssemblyError.invalidDraft }
+        var orders = draftPageOrder ?? [:]
+        var order = orders[context.sessionID] ?? [:]
+        let previous = snapshot(for: context.sessionID)
+        if let oldSequence = order[context.pageID] {
+            guard oldSequence == context.sequence, let previous else {
+                throw DraftAssemblyError.invalidPageOrder
+            }
+            return previous
+        }
+        guard !order.values.contains(context.sequence),
+              previous == nil || !order.isEmpty,
+              !orders.contains(where: { $0.key != context.sessionID && $0.value[context.pageID] != nil })
+        else { throw DraftAssemblyError.invalidPageOrder }
+        order[context.pageID] = context.sequence
+        let all = (previous?.archive.entries ?? []) + page.entries
+        guard all.allSatisfy({ $0.question.pageIDs.count == 1 && order[$0.question.pageIDs[0]] != nil })
+        else { throw DraftAssemblyError.invalidPageOrder }
+        let sorted = all.sorted { lhs, rhs in
+            let l = order[lhs.question.pageIDs[0]]!
+            let r = order[rhs.question.pageIDs[0]]!
+            return l == r ? lhs.question.position < rhs.question.position : l < r
+        }
+        let entries = sorted.enumerated().map { position, entry in
+            let q = entry.question
+            return SessionEntry(
+                question: Question(id: q.id, sessionID: context.sessionID,
+                                   position: position, originalNumber: q.originalNumber,
+                                   pageIDs: q.pageIDs, originalText: q.originalText,
+                                   kind: q.kind, choices: q.choices, isComplete: q.isComplete),
+                correction: entry.correction
+            )
+        }
+        let archive = CorrectionArchive(sessionID: context.sessionID, entries: entries)
+        // Apply both changes on a temporary catalog, so errors cannot partially mutate self.
+        var candidate = self
+        let result = try candidate.publish(archive)
+        orders[context.sessionID] = order
+        candidate.draftPageOrder = orders
+        try candidate.validate()
+        self = candidate
+        return result
     }
 
     /// Called only by the originating writer; replicas must use merge instead.
@@ -96,6 +162,15 @@ public actor SessionCatalogStore {
         let snapshot = try catalog.publish(archive)
         try save(catalog)
         return snapshot
+    }
+
+    public func appendDraftPage(_ page: CorrectionArchive,
+                                context: CapturePageContext) throws -> SessionSnapshot {
+        var catalog = try load()
+        let previous = catalog
+        let result = try catalog.appendDraftPage(page, context: context)
+        if catalog != previous { try save(catalog) }
+        return result
     }
 
     @discardableResult

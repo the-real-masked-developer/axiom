@@ -35,7 +35,9 @@ public final class NativeCamera: NSObject, @unchecked Sendable {
     private var running = false
     private var lastAnalysis: UInt64 = 0
     private var previousGrid: [Double]?
-    private var pending: [Int64: CaptureTicket] = [:]
+    private var pending: [Int64: (ticket: CaptureTicket, context: CapturePageContext)] = [:]
+    private var documentID = UUID()
+    private var nextPageSequence = 0
     private var rotation: AVCaptureDevice.RotationCoordinator?
     private var lastDecision: CaptureDecision?
 
@@ -61,6 +63,7 @@ public final class NativeCamera: NSObject, @unchecked Sendable {
                 return
             }
             do {
+                if self.preferences.mode != preferences.mode { resetDocument() }
                 self.preferences = preferences
                 if !configured { try configure() }
                 gate.setMode(preferences.mode)
@@ -101,6 +104,11 @@ public final class NativeCamera: NSObject, @unchecked Sendable {
 
     public func select(mode: CaptureMode) {
         queue.async { [self] in
+            if preferences.mode != mode {
+                guard gate.activeTicket == nil else { return }
+                resetDocument()
+                _ = gate.resetSession()
+            }
             preferences.mode = mode
             gate.setMode(mode)
             previousGrid = nil
@@ -121,6 +129,7 @@ public final class NativeCamera: NSObject, @unchecked Sendable {
     public func newSession() {
         queue.async { [self] in
             if gate.resetSession() {
+                resetDocument()
                 previousGrid = nil
                 lastDecision = nil
             }
@@ -210,6 +219,11 @@ public final class NativeCamera: NSObject, @unchecked Sendable {
         event(.decision(decision))
     }
 
+    private func resetDocument() {
+        documentID = UUID()
+        nextPageSequence = 0
+    }
+
     private func capture(_ ticket: CaptureTicket) {
         if let angle = rotation?.videoRotationAngleForHorizonLevelCapture,
            let connection = output.connection(with: .video),
@@ -218,12 +232,17 @@ public final class NativeCamera: NSObject, @unchecked Sendable {
         }
         let settings = AVCapturePhotoSettings()
         settings.photoQualityPrioritization = .quality
-        pending[settings.uniqueID] = ticket
+        let single = preferences.mode == .singlePage
+        let context = CapturePageContext(pageID: ticket.id, sessionID: single ? ticket.id : documentID,
+                                         sequence: single ? 0 : nextPageSequence, mode: preferences.mode)
+        if !single { nextPageSequence += 1 }
+        pending[settings.uniqueID] = (ticket, context)
         output.capturePhoto(with: settings, delegate: self)
     }
 
     private func complete(id: Int64, data: Data?, message: String?) {
-        guard let ticket = pending.removeValue(forKey: id) else { return }
+        guard let pendingCapture = pending.removeValue(forKey: id) else { return }
+        let ticket = pendingCapture.ticket
         guard let data, !data.isEmpty, message == nil else {
             gate.finish(ticket, capturedStill: false)
             event(.failure(message ?? "Capture échouée."))
@@ -232,9 +251,17 @@ public final class NativeCamera: NSObject, @unchecked Sendable {
         // Persist original bytes before OCR/Photos. JPEG is requested by default.
         let file = directory.appendingPathComponent(ticket.id.uuidString).appendingPathExtension("jpg")
         do {
+            // Preserve the original even if writing the grouping metadata fails.
+            var metadataFailure: String?
+            do { try pendingCapture.context.save(beside: file) }
+            catch { metadataFailure = error.localizedDescription }
             try data.write(to: file, options: .atomic)
             gate.finish(ticket, capturedStill: true)
             event(.photo(file))
+            if let metadataFailure {
+                gate.pause()
+                event(.failure("Ordre de capture non enregistré : \(metadataFailure)"))
+            }
             if !gate.isArmed { emit(.paused) }
         } catch {
             gate.finish(ticket, capturedStill: false)
