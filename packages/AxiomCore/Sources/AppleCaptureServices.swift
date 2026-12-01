@@ -29,15 +29,6 @@ public enum LocalPhotoLibrary {
     }
 }
 
-public struct RecognizedLine: Sendable, Equatable {
-    public let text: String
-    public let confidence: Float
-    public let x: Double
-    public let y: Double
-    public let width: Double
-    public let height: Double
-}
-
 /// Local OCR, independent of the correction engine and Photos.
 /// Coordinates are Vision normalized image coordinates (bottom-left origin).
 /// Caller must reconstruct layout and verify incomplete/ambiguous transcription.
