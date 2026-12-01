@@ -5,3 +5,5 @@
 - RISK-003: Photos and local journal cannot commit together. Interrupted saves require explicit review before retry; originals retained. Recovery of a save without journal confirmation is not proof of failure.
 
 - CI-002: parser workflow 46622697648 reported failure, only job cancelled, no step results; cause not established, do not classify as a code assertion failure. Replacement CI requested by ordered-document change.
+
+- BUG-002 (2026-12-01, reported, diagnosis pending): alpha.2 install reports `a provisioning profile for the app could not be found`. Native and packaging CI green. Need installer name, error domain/code and failing stage/bundle path; no assumption that phone or watch is the failing component. Investigate separate device-specific profiles and companion-ID rewrite. See STATE.md.

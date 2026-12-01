@@ -11,3 +11,5 @@ Published non-draft prerelease v0.1.0-alpha.1, tag e93f65394b503a9e180774455fbcc
 
 ## 0.1.0-alpha.2 (candidate)
 Authorized unsigned combined IPA experiment, version 0.1.0 build 2. Separate native builds then structurally checked companion embedding under PlugIns/. CI requires both test suites, real device binaries, archive integrity and SHA256 before publishing a new immutable prerelease. No installation or signature claim, no live AI. Actual release pending verification. Source alpha.1 untouched.
+
+Alpha.2 publication verified 2026-12-01: https://github.com/the-real-masked-developer/axiom/releases/tag/v0.1.0-alpha.2 contains unsigned IPA and SHA256SUMS.txt. Workflow 46641136524 and native preflight 46641136526 succeeded. Physical installation blocked by reported provisioning profile error (BUG-002). Not an install-validated release.
