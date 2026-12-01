@@ -1,0 +1,2 @@
+# Design checkpoint
+Workspace prototypes v0.1–v0.4, not explicitly approved. Proposed direction: restrained native glass controls, dark surfaces, high contrast, generous watch typography and vertical scrolling, preserve complete prompt and expanded open answers. Prior prototype versions retained in workspace; archive approved version before production work. Existing assessment is heuristic, not device/user testing. Verify Apple HIG, accessibility, modern interaction and palette contrast before final approval. No production design yet.
