@@ -3,7 +3,7 @@
 Native Apple-platform assistant for authorized educational correction sessions.
 
 ## Status — development preview
-The repository contains Swift data and persistence modules, native AVFoundation capture, local Vision OCR/Photos processing, paired-watch synchronization and initial SwiftUI iOS/iPadOS and watchOS application targets. The current native build preflight is not a signed release. Live AI is disabled; raw OCR is displayed as pending, not an actual correction.
+The repository contains Swift data and persistence modules, native AVFoundation capture, local Vision OCR/Photos processing, paired-watch synchronization and initial SwiftUI iOS/iPadOS and watchOS application targets. Initial native application bundle preflight succeeded for iOS and watchOS. This is not a signed release. Local OCR question candidates are displayed as pending, not actual corrections. Live AI is disabled; an offline transactional budget ledger has passed six tests.
 
 ## Goals
 - Accurate transcription and evidence-informed corrections for printed or projected questions.
