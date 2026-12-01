@@ -18,3 +18,11 @@ Secrets/
 private-data/
 captures/
 .DS_Store
+
+# Private backend state
+__pycache__/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+server/state/
