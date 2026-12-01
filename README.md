@@ -2,16 +2,19 @@
 
 Native Apple-platform assistant for authorized educational correction sessions.
 
-## Status
-Project initialization. No production application, signed build, or live AI integration yet. UI proposals require explicit approval before implementation.
+## Status — development preview
+The repository contains Swift data and persistence modules, native AVFoundation capture, local Vision OCR/Photos processing, paired-watch synchronization and initial SwiftUI iOS/iPadOS and watchOS application targets. The current native build preflight is not a signed release. Live AI is disabled; raw OCR is displayed as pending, not an actual correction.
 
 ## Goals
 - Accurate transcription and evidence-informed corrections for printed or projected questions.
 - Native iOS/iPadOS and watchOS clients.
 - Correctness before latency; clear uncertainty and human review.
-- No paid Apple Developer membership required personally, subject to physical-device installation feasibility.
-- Development on Windows with standard macOS GitHub-hosted CI; mock AI by default.
+- No personal paid Apple Developer membership, subject to physical-device installation feasibility.
+- Development from Windows with standard macOS GitHub-hosted CI; no live API costs during local testing.
+
+## Build
+On a compatible Mac, use Xcode 26.6 and XcodeGen 2.49.0 to generate AXIOM.xcodeproj from project.yml. The separate AXIOM and AXIOMWatch schemes build the native applications; the CI intentionally builds unsigned bundles. Do not treat them as installable on physical hardware. See docs/NATIVE_APPS.md and docs/DISTRIBUTION.md.
 
 No actual exam material, private courses, credentials or user information belongs in this public repository. Use only in authorized teaching and correction sessions.
 
-See `AGENTS.md` and `docs/STATE.md` once initialized.
+See AGENTS.md, docs/STATE.md and the approved v0.6 prototype in docs/design/approved/AXIOM_design_v06.html.
