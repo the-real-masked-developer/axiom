@@ -6,7 +6,7 @@ public struct CapturePreferences: Codable, Equatable, Sendable {
 
     public init(mode: CaptureMode = .singlePage) {
         self.mode = mode
-        self.presets = [.singlePage: 1, .multiPage: 1, .liveSession: 2]
+        self.presets = [.singlePage: 1, .multiPage: 1, .liveSession: 1]
     }
 
     public func preferredZoom(for mode: CaptureMode) -> Double {
