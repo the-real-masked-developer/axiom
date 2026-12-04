@@ -38,7 +38,12 @@ public enum LocalTextRecognizer {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
             request.usesLanguageCorrection = false
-            let handler = VNImageRequestHandler(url: file, options: [:])
+            // The camera records rotation in EXIF, not by resampling the original pixels.
+            let source = CGImageSourceCreateWithURL(file as CFURL, nil)
+            let properties = source.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [String: Any] }
+            let raw = (properties?[kCGImagePropertyOrientation as String] as? NSNumber)?.uint32Value
+            let orientation = raw.flatMap { CGImagePropertyOrientation(rawValue: $0) } ?? .up
+            let handler = VNImageRequestHandler(url: file, orientation: orientation, options: [:])
             try handler.perform([request])
             return (request.results ?? []).compactMap { observation in
                 guard let candidate = observation.topCandidates(1).first else { return nil }
