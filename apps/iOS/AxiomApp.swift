@@ -45,6 +45,7 @@ enum Mineral {
 
 @MainActor
 private final class PhoneModel: ObservableObject {
+    let aiSettings = AISettingsModel()
     @Published var preferences = CapturePreferences()
     @Published var catalog = SessionCatalog()
     @Published var zooms: [Double] = []
@@ -90,6 +91,7 @@ private final class PhoneModel: ObservableObject {
         do {
             catalog = try await store.load()
             transport.activate()
+            Task { await aiSettings.refresh() }
             // Replay validated snapshots to recover a crash before enqueue.
             for snapshot in catalog.sessions {
                 do { try await transport.enqueue(snapshot) }
@@ -213,8 +215,26 @@ private final class PhoneModel: ObservableObject {
                 self.catalog = try await self.store.load()
                 do { try await self.transport.enqueue(snapshot) }
                 catch { self.syncStatus = "Synchronisation à reprendre." }
+                await self.correctVerifiedQuestions(in: snapshot)
             } catch {
                 self.status = "Traitement local interrompu : \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func correctVerifiedQuestions(in snapshot: SessionSnapshot) async {
+        // Current OCR drafts are incomplete; never promote them just to obtain an AI answer.
+        for entry in snapshot.archive.entries where entry.correction == nil &&
+            entry.question.isComplete && entry.question.kind != .unknown {
+            do {
+                guard let correction = try await aiSettings.correct(entry.question) else { continue }
+                let updated = try await store.recordCorrection(correction, for: entry.question)
+                catalog = try await store.load()
+                do { try await transport.enqueue(updated) }
+                catch { syncStatus = "Synchronisation à reprendre." }
+            } catch {
+                // Unknown remote outcomes are not automatically retried.
+                status = "Correction IA non confirmée."
             }
         }
     }
@@ -232,7 +252,6 @@ private final class PhoneModel: ObservableObject {
 
 private struct PhoneRoot: View {
     @StateObject private var model = PhoneModel()
-    @StateObject private var aiSettings = AISettingsModel()
     @Environment(\.scenePhase) private var phase
     @State private var screen: Screen = .capture
 
@@ -396,7 +415,7 @@ private struct PhoneRoot: View {
                     .padding(12)
                     .background(Mineral.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
-                AISettingsSection(model: aiSettings)
+                AISettingsSection(model: model.aiSettings)
                     .padding(.top, 8)
             }
             .padding(16)
