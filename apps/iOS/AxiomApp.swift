@@ -406,20 +406,43 @@ private struct PhoneRoot: View {
 private final class PreviewView: UIView {
     override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
     var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+    private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
+    private var rotationObservation: NSKeyValueObservation?
+    private var rotationDeviceID: String?
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard let orientation = window?.windowScene?.interfaceOrientation,
-              let connection = previewLayer.connection else { return }
-        let angle: CGFloat
-        switch orientation {
-        case .portrait: angle = 90
-        case .portraitUpsideDown: angle = 270
-        case .landscapeLeft: angle = 0
-        case .landscapeRight: angle = 180
-        default: angle = 90
+        updatePreviewRotation()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updatePreviewRotation()
+    }
+
+    func updatePreviewRotation() {
+        guard let connection = previewLayer.connection,
+              let input = connection.inputPorts.first?.input as? AVCaptureDeviceInput else { return }
+        if rotationDeviceID != input.device.uniqueID || rotationCoordinator == nil {
+            rotationObservation?.invalidate()
+            let coordinator = AVCaptureDevice.RotationCoordinator(device: input.device, previewLayer: previewLayer)
+            rotationCoordinator = coordinator
+            rotationDeviceID = input.device.uniqueID
+            rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) {
+                [weak self] _, _ in
+                Task { @MainActor [weak self] in self?.applyPreviewRotation() }
+            }
         }
-        if connection.isVideoRotationAngleSupported(angle) { connection.videoRotationAngle = angle }
+        applyPreviewRotation()
+    }
+
+    private func applyPreviewRotation() {
+        guard let angle = rotationCoordinator?.videoRotationAngleForHorizonLevelPreview,
+              let connection = previewLayer.connection,
+              connection.isVideoRotationAngleSupported(angle) else { return }
+        if connection.videoRotationAngle != angle {
+            connection.videoRotationAngle = angle
+        }
     }
 }
 
@@ -435,6 +458,7 @@ private struct CameraPreview: UIViewRepresentable {
 
     func updateUIView(_ uiView: PreviewView, context: Context) {
         if uiView.previewLayer.session !== session { uiView.previewLayer.session = session }
+        uiView.updatePreviewRotation()
         uiView.setNeedsLayout()
     }
 }
