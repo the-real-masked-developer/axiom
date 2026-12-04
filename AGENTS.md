@@ -9,3 +9,4 @@ Adaptation of the owner's universal AGENTS.md v1.1; the full original remains au
 - Mock/replay AI by default; no paid API, paid infrastructure, or paid signing without explicit authorization. Live API must use a protected backend with budget reservations, bounded retries, and fail-closed controls.
 - Document and test before delivery; distinguish build, signature, installation, testing and release. No fabricated results. No destructive Git operations. Use main as integration branch; avoid unreviewed consequential changes.
 - Report actual commits, tests, limitations and unresolved blockers. No assumed background maintenance.
+- Permanent AXIOM quality gates: responsiveness, answer reliability, intuitive UX, and Watch connectivity (REQ-016–019 in docs/REQUIREMENTS.md). Review their acceptance measurements for every relevant intervention; never trade correctness or readable capture for latency, and distinguish observed results from objectives.
