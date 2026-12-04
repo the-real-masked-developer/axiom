@@ -96,6 +96,9 @@ class UniversalAIEngine:
             if not isinstance(dispatcher, GuardedDispatcher):
                 raise TypeError("External route requires GuardedDispatcher")
 
+    def provider_for(self, route_key: str) -> str:
+        return self._registry.get(route_key).provider
+
     def prepare(self, route_key: str, request: CorrectionRequest) -> PreparedRequest:
         route = self._registry.get(route_key)
         if request.image is not None and not route.supports_images:
