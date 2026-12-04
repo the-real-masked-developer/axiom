@@ -32,7 +32,7 @@ private extension CaptureMode {
     }
 }
 
-private enum Mineral {
+enum Mineral {
     static let background = Color(red: 11/255, green: 16/255, blue: 20/255)
     static let surface = Color(red: 24/255, green: 33/255, blue: 39/255)
     static let accent = Color(red: 129/255, green: 220/255, blue: 231/255)
@@ -232,6 +232,7 @@ private final class PhoneModel: ObservableObject {
 
 private struct PhoneRoot: View {
     @StateObject private var model = PhoneModel()
+    @StateObject private var aiSettings = AISettingsModel()
     @Environment(\.scenePhase) private var phase
     @State private var screen: Screen = .capture
 
@@ -395,6 +396,8 @@ private struct PhoneRoot: View {
                     .padding(12)
                     .background(Mineral.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
+                AISettingsSection(model: aiSettings)
+                    .padding(.top, 8)
             }
             .padding(16)
             .frame(maxWidth: 680)
