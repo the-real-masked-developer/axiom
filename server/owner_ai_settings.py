@@ -168,6 +168,8 @@ class OwnerAISettings:
             route = factory(provider, key)
             if not isinstance(route, TrustedRoute) or not isinstance(route.engine, UniversalAIEngine):
                 raise SettingsRejected("Invalid route")
+            if route.engine.provider_for(route.route_key) != provider:
+                raise SettingsRejected("Provider mismatch")
         # No automatic fallback/retry. Each factory must use the SAME durable
         # owner ledger. One question ID is one live attempt across providers.
         # Credential/selection changes affect future attempts, not in-flight work.
