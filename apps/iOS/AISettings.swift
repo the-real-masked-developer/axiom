@@ -1,3 +1,4 @@
+import AxiomCore
 import Combine
 import Foundation
 import Security
@@ -94,6 +95,41 @@ private final class AISettingsClient {
     }
 
     func request(_ method: String, _ path: [String], body: [String: String]? = nil) async throws -> AISettingsSnapshot {
+        let encoded = try body.map { try JSONSerialization.data(withJSONObject: $0) }
+        let data = try await send(method, path, body: encoded, maximumBytes: 8192)
+        guard let snapshot = try? JSONDecoder().decode(AISettingsSnapshot.self, from: data),
+              !snapshot.enabled || (snapshot.canActivate && snapshot.status(for: snapshot.selected) == .verified)
+        else { throw AISettingsError.invalidResponse }
+        return snapshot
+    }
+
+    private struct CorrectionRequestBody: Encodable {
+        let questionID: UUID
+        let originalText: String
+        let kind: QuestionKind
+        let isComplete: Bool
+        let choices: [Choice]
+    }
+
+    func correct(_ question: Question) async throws -> Correction {
+        try question.validate()
+        guard question.isComplete, question.kind != .unknown else { throw AISettingsError.rejected }
+        let body = CorrectionRequestBody(questionID: question.id, originalText: question.originalText,
+                                         kind: question.kind, isComplete: question.isComplete,
+                                         choices: question.choices)
+        let encoded = try JSONEncoder().encode(body)
+        guard encoded.count <= 64 * 1024 else { throw AISettingsError.rejected }
+        let data = try await send("POST", ["v1", "ai", "corrections"], body: encoded,
+                                  maximumBytes: 64 * 1024)
+        let correction = try JSONDecoder().decode(Correction.self, from: data)
+        guard correction.status != .corroborated, correction.sourceReferences.isEmpty else {
+            throw AISettingsError.invalidResponse
+        }
+        try correction.validate(for: question)
+        return correction
+    }
+
+    private func send(_ method: String, _ path: [String], body: Data?, maximumBytes: Int) async throws -> Data {
         guard let token = sessionToken() else { throw AISettingsError.unavailable }
         let url = path.reduce(baseURL) { $0.appendingPathComponent($1) }
         var request = URLRequest(url: url)
@@ -102,18 +138,16 @@ private final class AISettingsClient {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.cachePolicy = .reloadIgnoringLocalCacheData
         if let body {
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse,
               (200..<300).contains(http.statusCode) else { throw AISettingsError.rejected }
-        guard data.count <= 8192,
-              let snapshot = try? JSONDecoder().decode(AISettingsSnapshot.self, from: data),
-              !snapshot.enabled || (snapshot.canActivate && snapshot.status(for: snapshot.selected) == .verified)
-        else { throw AISettingsError.invalidResponse }
-        return snapshot
+        guard data.count <= maximumBytes else { throw AISettingsError.invalidResponse }
+        return data
     }
+
 }
 
 @MainActor
@@ -126,6 +160,12 @@ final class AISettingsModel: ObservableObject {
     private let prefix = ["v1", "ai", "settings"]
 
     func refresh() async { await perform("GET", []) }
+
+    func correct(_ question: Question) async throws -> Correction? {
+        guard connected, snapshot.enabled, !busy, let client,
+              question.isComplete, question.kind != .unknown else { return nil }
+        return try await client.correct(question)
+    }
 
     func select(_ provider: AIProvider) async {
         await perform("PUT", ["provider"], body: ["provider": provider.rawValue])
