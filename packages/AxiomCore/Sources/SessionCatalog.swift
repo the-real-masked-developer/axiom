@@ -2,6 +2,7 @@ import Foundation
 
 public enum CatalogError: Error, Equatable, Sendable {
     case unsupportedVersion, invalidRevision, conflictingRevision, revisionExhausted
+    case questionChanged, conflictingCorrection
 }
 
 /// One authoritative writer per session; a replica accepts strictly newer snapshots.
@@ -131,6 +132,30 @@ public struct SessionCatalog: Codable, Equatable, Sendable {
         return result
     }
 
+    /// Apply an answer against the current question content, not a stale archive.
+    /// The position may change when an earlier page arrives; identity and text may not.
+    public mutating func recordCorrection(_ correction: Correction,
+                                          for expected: Question) throws -> SessionSnapshot {
+        guard let current = snapshot(for: expected.sessionID),
+              let index = current.archive.entries.firstIndex(where: { $0.question.id == expected.id })
+        else { throw CatalogError.questionChanged }
+        let entry = current.archive.entries[index]
+        let q = entry.question
+        guard q.id == expected.id, q.sessionID == expected.sessionID,
+              q.originalNumber == expected.originalNumber, q.pageIDs == expected.pageIDs,
+              q.originalText == expected.originalText, q.kind == expected.kind,
+              q.choices == expected.choices, q.isComplete == expected.isComplete
+        else { throw CatalogError.questionChanged }
+        try correction.validate(for: q)
+        if let existing = entry.correction {
+            guard existing == correction else { throw CatalogError.conflictingCorrection }
+            return current
+        }
+        var entries = current.archive.entries
+        entries[index] = SessionEntry(question: q, correction: correction)
+        return try publish(CorrectionArchive(sessionID: expected.sessionID, entries: entries))
+    }
+
     /// Called only by the originating writer; replicas must use merge instead.
     public mutating func publish(_ archive: CorrectionArchive) throws -> SessionSnapshot {
         let previous = snapshot(for: archive.sessionID)?.revision ?? 0
@@ -169,6 +194,15 @@ public actor SessionCatalogStore {
         var catalog = try load()
         let previous = catalog
         let result = try catalog.appendDraftPage(page, context: context)
+        if catalog != previous { try save(catalog) }
+        return result
+    }
+
+    public func recordCorrection(_ correction: Correction,
+                                 for question: Question) throws -> SessionSnapshot {
+        var catalog = try load()
+        let previous = catalog
+        let result = try catalog.recordCorrection(correction, for: question)
         if catalog != previous { try save(catalog) }
         return result
     }
