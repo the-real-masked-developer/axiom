@@ -57,6 +57,26 @@ struct SessionCatalogTests {
         #expect(catalog.snapshot(for: secondID) == second)
     }
 
+    @Test func correctionRecordingIsIdempotentAndRejectsChangedQuestion() throws {
+        let session = UUID(), id = UUID()
+        var catalog = SessionCatalog()
+        let pending = archive(id: session, questionID: id, answered: false)
+        let answered = archive(id: session, questionID: id, answered: true)
+        let first = try catalog.publish(pending)
+        let question = pending.entries[0].question
+        let correction = try #require(answered.entries[0].correction)
+        let result = try catalog.recordCorrection(correction, for: question)
+        #expect(result.revision == first.revision + 1)
+        let duplicate = try catalog.recordCorrection(correction, for: question)
+        #expect(duplicate == result)
+        let changed = Question(id: id, sessionID: session, position: 0, pageIDs: [],
+                               originalText: "Define a composite number.", kind: .open, isComplete: true)
+        #expect(throws: CatalogError.questionChanged) {
+            try catalog.recordCorrection(correction, for: changed)
+        }
+        #expect(catalog.snapshot(for: session) == result)
+    }
+
     @Test func packetRoundTripAndSizeLimit() throws {
         let snapshot = SessionSnapshot(revision: 1, archive: archive(id: UUID(), questionID: UUID(), answered: true))
         let packet = SyncPacket(snapshot: snapshot)
