@@ -72,7 +72,10 @@ struct CaptureFoundationTests {
 
     @Test func modeZoomPreferencesRoundTripAndFallback() throws {
         var preferences = CapturePreferences()
-        #expect(preferences.preferredZoom(for: .liveSession) == 2)
+        #expect(preferences.preferredZoom(for: .liveSession) == 1)
+        #expect(preferences.preferredZoom(for: .multiPage) == 1)
+        #expect(preferences.effectiveZoom(for: .singlePage, supported: [0.5, 1, 2, 3]) == 1)
+        #expect(preferences.effectiveZoom(for: .liveSession, supported: [0.5, 1, 2, 3]) == 1)
         let mutationResult14 = preferences.setZoom(3, for: .liveSession)
         #expect(mutationResult14)
         let mutationResult15 = preferences.setZoom(.nan, for: .liveSession)
